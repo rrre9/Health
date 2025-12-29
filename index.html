@@ -1,0 +1,1593 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>منصة المؤشرات الصحية الذكية</title><!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet"><!-- SDKs -->
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script><!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script><!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script><!-- XLSX for Excel Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            font-family: 'Cairo', sans-serif;
+        }
+        
+        /* Excel-like Table Styles */
+        .excel-table {
+            border-collapse: collapse;
+            width: 100%;
+            background: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        .excel-table thead th {
+            background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid #dee2e6;
+            padding: 12px 8px;
+            font-weight: 700;
+            font-size: 14px;
+            color: #495057;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            white-space: nowrap;
+        }
+        
+        .excel-table tbody td {
+            border: 1px solid #dee2e6;
+            padding: 0;
+            background: white;
+            transition: all 0.2s;
+        }
+        
+        .excel-table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .excel-input {
+            border: none;
+            padding: 10px 8px;
+            width: 100%;
+            height: 100%;
+            font-size: 13px;
+            background: transparent;
+            text-align: center;
+            font-weight: 500;
+            color: #212529;
+        }
+        
+        .excel-input:focus {
+            outline: 2px solid #0d6efd;
+            background: #e7f1ff;
+            border-radius: 0;
+        }
+        
+        .excel-input:disabled {
+            background: #f8f9fa;
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .row-number {
+            background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+            font-weight: 700;
+            color: #495057;
+            text-align: center;
+            padding: 10px 8px;
+            border: 1px solid #dee2e6;
+            min-width: 50px;
+        }
+        
+        /* Modern Dashboard Cards */
+        .dashboard-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            border: 1px solid #e9ecef;
+        }
+        
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin-bottom: 16px;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        /* Action Buttons */
+        .action-btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .btn-excel {
+            background: linear-gradient(135deg, #217346 0%, #2d9d5f 100%);
+            color: white;
+        }
+        
+        .btn-pdf {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+        }
+        
+        .btn-add {
+            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+            color: white;
+        }
+        
+        .btn-ai {
+            background: linear-gradient(135deg, #6f42c1 0%, #59339d 100%);
+            color: white;
+            animation: pulse-ai 2s infinite;
+            font-size: 15px;
+            padding: 12px 24px;
+        }
+        
+        @keyframes pulse-ai {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(111, 66, 193, 0.7); }
+            50% { box-shadow: 0 0 20px 5px rgba(111, 66, 193, 0.3); }
+        }
+        
+        .btn-delete {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+        
+        /* Navbar */
+        .navbar-custom {
+            background: white;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+            padding: 12px 0;
+        }
+        
+        .navbar-brand {
+            font-size: 24px;
+            font-weight: 800;
+            color: #212529;
+        }
+        
+        /* Login Card */
+        .login-card {
+            background: white;
+            border-radius: 24px;
+            padding: 48px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            max-width: 480px;
+            width: 100%;
+        }
+        
+        .login-logo {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 24px;
+            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            color: white;
+        }
+        
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 16px;
+        }
+        
+        /* Scrollbar */
+        .table-scroll::-webkit-scrollbar {
+            height: 12px;
+            width: 12px;
+        }
+        
+        .table-scroll::-webkit-scrollbar-track {
+            background: #f1f3f5;
+            border-radius: 6px;
+        }
+        
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: #adb5bd;
+            border-radius: 6px;
+        }
+        
+        .table-scroll::-webkit-scrollbar-thumb:hover {
+            background: #868e96;
+        }
+        
+        .achievement-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-block;
+        }
+        
+        .badge-high {
+            background: linear-gradient(135deg, #198754 0%, #157347 100%);
+            color: white;
+        }
+        
+        .badge-medium {
+            background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+            color: white;
+        }
+        
+        .badge-low {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+        }
+        
+        /* AI Modal Styles */
+        .ai-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            backdrop-filter: blur(5px);
+        }
+        
+        .ai-modal.active {
+            display: flex;
+        }
+        
+        .ai-modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 700px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .ai-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .ai-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #6f42c1 0%, #59339d 100%);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            animation: rotate 3s linear infinite;
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .ai-processing {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .ai-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid #e9ecef;
+            border-top: 4px solid #6f42c1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .ai-success {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .ai-success-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #198754 0%, #157347 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            margin: 0 auto 20px;
+            animation: scaleIn 0.5s ease-out;
+        }
+        
+        @keyframes scaleIn {
+            from {
+                transform: scale(0);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard-card {
+                padding: 16px;
+            }
+            
+            .stat-value {
+                font-size: 24px;
+            }
+            
+            .stat-icon {
+                width: 50px;
+                height: 50px;
+                font-size: 24px;
+            }
+            
+            .login-card {
+                padding: 32px 24px;
+            }
+            
+            .excel-table thead th {
+                font-size: 11px;
+                padding: 8px 4px;
+            }
+            
+            .excel-input {
+                font-size: 11px;
+                padding: 8px 4px;
+            }
+            
+            .action-btn {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+            
+            .ai-modal-content {
+                padding: 24px;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body class="h-full w-full overflow-auto" style="background-color: #f0f4f8;"><!-- Toast Container -->
+  <div class="position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 9999;">
+   <div id="toast-container"></div>
+  </div><!-- AI Modal -->
+  <div class="ai-modal" id="ai-modal">
+   <div class="ai-modal-content">
+    <div id="ai-content"></div>
+   </div>
+  </div><!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+   <div class="container-fluid px-4"><a class="navbar-brand d-flex align-items-center gap-2" href="#"> <i class="bi bi-clipboard-data-fill" style="color: #0d6efd; font-size: 32px;"></i> <span id="platform-title">منصة المؤشرات الصحية الذكية</span> </a> <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"> <span class="navbar-toggler-icon"></span> </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+     <ul class="navbar-nav ms-auto align-items-center gap-3">
+      <li class="nav-item" id="user-info" style="display: none;"><span class="badge fs-6 px-3 py-2" id="user-badge"></span></li>
+      <li class="nav-item"><button class="btn btn-primary" id="login-nav-btn" onclick="showLogin()"> <i class="bi bi-box-arrow-in-left me-1"></i> تسجيل الدخول </button> <button class="btn btn-danger" id="logout-nav-btn" style="display: none;" onclick="logout()"> <i class="bi bi-box-arrow-right me-1"></i> تسجيل الخروج </button></li>
+     </ul>
+    </div>
+   </div>
+  </nav><!-- Login Section -->
+  <section id="login-section" class="d-flex align-items-center justify-content-center" style="min-height: calc(100% - 70px); padding: 40px 20px;">
+   <div class="login-card">
+    <div class="text-center">
+     <div class="login-logo"><i class="bi bi-graph-up-arrow"></i>
+     </div>
+     <h2 class="fw-bold mb-2" style="font-size: 32px; color: #212529;">تسجيل الدخول</h2>
+     <p class="text-muted mb-4">أدخل بياناتك للوصول إلى المنصة</p>
+    </div>
+    <form id="login-form" onsubmit="handleLogin(event)">
+     <div class="mb-3"><label for="login-email" class="form-label fw-semibold">البريد الإلكتروني</label> <input type="email" class="form-control form-control-lg" id="login-email" placeholder="example@health.sa" required>
+     </div>
+     <div class="mb-3"><label for="login-password" class="form-label fw-semibold">كلمة المرور</label> <input type="password" class="form-control form-control-lg" id="login-password" placeholder="••••••••" required>
+     </div>
+     <div class="alert alert-danger d-none" id="login-error" role="alert"></div><button type="submit" class="btn btn-primary btn-lg w-100 mb-3" id="login-submit-btn"> <span id="login-text">تسجيل الدخول</span> <span class="spinner-border spinner-border-sm d-none me-2" id="login-spinner"></span> </button>
+    </form>
+    <div class="border-top pt-4 mt-4">
+     <p class="text-center text-muted fw-semibold mb-3">حسابات تجريبية:</p>
+     <div class="row g-2">
+      <div class="col-md-6">
+       <div class="p-3 bg-light rounded">
+        <p class="mb-1 fw-bold small">👤 admin1@health.sa</p>
+        <p class="mb-1 fw-bold small">🔑 Admin@2025</p><span class="badge bg-success small">صلاحيات كاملة</span>
+       </div>
+      </div>
+      <div class="col-md-6">
+       <div class="p-3 bg-light rounded">
+        <p class="mb-1 fw-bold small">👤 admin2@health.sa</p>
+        <p class="mb-1 fw-bold small">🔑 Admin@2025</p><span class="badge bg-success small">صلاحيات كاملة</span>
+       </div>
+      </div>
+      <div class="col-md-6">
+       <div class="p-3 bg-light rounded">
+        <p class="mb-1 fw-bold small">👤 admin3@health.sa</p>
+        <p class="mb-1 fw-bold small">🔑 Admin@2025</p><span class="badge bg-success small">صلاحيات كاملة</span>
+       </div>
+      </div>
+      <div class="col-md-6">
+       <div class="p-3 bg-light rounded">
+        <p class="mb-1 fw-bold small">👤 viewer@health.sa</p>
+        <p class="mb-1 fw-bold small">🔑 Viewer@2025</p><span class="badge bg-info small">عرض فقط</span>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </section><!-- Dashboard Section -->
+  <section id="dashboard-section" class="d-none" style="min-height: calc(100% - 70px); padding: 30px 20px;">
+   <div class="container-fluid"><!-- Header -->
+    <div class="row mb-4">
+     <div class="col-12">
+      <div class="dashboard-card">
+       <h2 class="fw-bold mb-2" id="dashboard-title" style="font-size: 36px;">لوحة تحكم المؤشرات</h2>
+       <p class="text-muted mb-0" id="welcome-message">مرحباً بك في منصة إدارة المؤشرات الصحية المتقدمة</p>
+      </div>
+     </div>
+    </div><!-- Top Hospitals Banner -->
+    <div class="row mb-4">
+     <div class="col-12">
+      <div class="dashboard-card" style="background: linear-gradient(135deg, #198754 0%, #157347 100%); color: white; border: none;">
+       <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div>
+         <h4 class="fw-bold mb-2"><i class="bi bi-trophy-fill" style="font-size: 32px;"></i> المستشفيات المتميزة</h4>
+         <p class="mb-0 opacity-90">أفضل 5 مستشفيات حسب نسبة الإنجاز</p>
+        </div>
+        <div class="d-flex flex-wrap gap-3" id="top-hospitals">
+         <div class="text-center">
+          <div class="spinner-border spinner-border-sm" role="status"></div>
+          <p class="mt-2 mb-0 small">جاري التحميل...</p>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+     <div class="col-12 col-sm-6 col-lg-3">
+      <div class="dashboard-card">
+       <div class="stat-icon" style="background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);"><i class="bi bi-clipboard-data text-white"></i>
+       </div>
+       <div class="stat-value text-primary" id="total-indicators">
+        0
+       </div>
+       <div class="stat-label">
+        إجمالي المؤشرات
+       </div>
+      </div>
+     </div>
+     <div class="col-12 col-sm-6 col-lg-3">
+      <div class="dashboard-card">
+       <div class="stat-icon" style="background: linear-gradient(135deg, #198754 0%, #157347 100%);"><i class="bi bi-graph-up-arrow text-white"></i>
+       </div>
+       <div class="stat-value text-success" id="avg-achievement">
+        0%
+       </div>
+       <div class="stat-label">
+        متوسط نسبة الإنجاز
+       </div>
+      </div>
+     </div>
+     <div class="col-12 col-sm-6 col-lg-3">
+      <div class="dashboard-card">
+       <div class="stat-icon" style="background: linear-gradient(135deg, #fd7e14 0%, #ca6510 100%);"><i class="bi bi-hospital text-white"></i>
+       </div>
+       <div class="stat-value text-warning" id="total-hospitals">
+        0
+       </div>
+       <div class="stat-label">
+        عدد المستشفيات
+       </div>
+      </div>
+     </div>
+     <div class="col-12 col-sm-6 col-lg-3">
+      <div class="dashboard-card">
+       <div class="stat-icon" style="background: linear-gradient(135deg, #6f42c1 0%, #59339d 100%);"><i class="bi bi-calendar-check text-white"></i>
+       </div>
+       <div class="stat-value" style="color: #6f42c1;" id="last-update">
+        --
+       </div>
+       <div class="stat-label">
+        آخر تحديث
+       </div>
+      </div>
+     </div>
+    </div><!-- Period Filter Tabs -->
+    <div class="row mb-4">
+     <div class="col-12">
+      <div class="dashboard-card">
+       <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-calendar3 text-primary me-2"></i> عرض البيانات حسب الفترة</h5>
+        <div class="btn-group" role="group"><input type="radio" class="btn-check" name="period-filter" id="period-daily" value="daily" autocomplete="off" checked> <label class="btn btn-outline-primary fw-semibold" for="period-daily" onclick="filterByPeriod('daily')"> <i class="bi bi-calendar-day me-1"></i> يومي </label> <input type="radio" class="btn-check" name="period-filter" id="period-weekly" value="weekly" autocomplete="off"> <label class="btn btn-outline-primary fw-semibold" for="period-weekly" onclick="filterByPeriod('weekly')"> <i class="bi bi-calendar-week me-1"></i> أسبوعي </label> <input type="radio" class="btn-check" name="period-filter" id="period-monthly" value="monthly" autocomplete="off"> <label class="btn btn-outline-primary fw-semibold" for="period-monthly" onclick="filterByPeriod('monthly')"> <i class="bi bi-calendar-month me-1"></i> شهري </label> <input type="radio" class="btn-check" name="period-filter" id="period-yearly" value="yearly" autocomplete="off"> <label class="btn btn-outline-primary fw-semibold" for="period-yearly" onclick="filterByPeriod('yearly')"> <i class="bi bi-calendar-range me-1"></i> سنوي </label>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- Charts Row -->
+    <div class="row g-4 mb-4">
+     <div class="col-12 col-lg-6">
+      <div class="dashboard-card">
+       <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart-fill text-primary me-2"></i> توزيع المؤشرات حسب الفئة</h5>
+       <div class="chart-container">
+        <canvas id="categoryChart"></canvas>
+       </div>
+      </div>
+     </div>
+     <div class="col-12 col-lg-6">
+      <div class="dashboard-card">
+       <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart-line-fill text-success me-2"></i> نسب الإنجاز الشهرية</h5>
+       <div class="chart-container">
+        <canvas id="achievementChart"></canvas>
+       </div>
+      </div>
+     </div>
+    </div><!-- Excel Table -->
+    <div class="row">
+     <div class="col-12">
+      <div class="dashboard-card">
+       <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+        <h5 class="fw-bold mb-0"><i class="bi bi-table text-success me-2" style="font-size: 24px;"></i> جدول المؤشرات التفصيلي</h5>
+        <div class="d-flex flex-wrap gap-2"><button class="action-btn btn-ai" id="ai-btn" onclick="openAIModal()"> <i class="bi bi-robot" style="font-size: 18px;"></i> <span>🤖 ذكاء اصطناعي - إضافة تلقائية</span> </button> <button class="action-btn btn-add" id="add-row-btn" onclick="addNewIndicator()"> <i class="bi bi-plus-circle-fill"></i> <span>إضافة يدوية</span> </button> <button class="action-btn btn-excel" onclick="exportToExcel()"> <i class="bi bi-file-earmark-excel-fill"></i> <span>Excel</span> </button> <button class="action-btn btn-pdf" onclick="exportToPDF()"> <i class="bi bi-file-earmark-pdf-fill"></i> <span>PDF</span> </button>
+        </div>
+       </div>
+       <div class="table-responsive table-scroll" style="max-height: 600px; overflow: auto;">
+        <table class="excel-table">
+         <thead>
+          <tr>
+           <th style="width: 50px;">#</th>
+           <th style="min-width: 200px;">اسم المؤشر</th>
+           <th style="min-width: 180px;">المستشفى</th>
+           <th style="min-width: 150px;">الفئة</th>
+           <th style="min-width: 110px;">الهدف اليومي</th>
+           <th style="min-width: 110px;">الفعلي اليومي</th>
+           <th style="min-width: 120px;">الهدف الأسبوعي</th>
+           <th style="min-width: 120px;">الفعلي الأسبوعي</th>
+           <th style="min-width: 110px;">الهدف الشهري</th>
+           <th style="min-width: 110px;">الفعلي الشهري</th>
+           <th style="min-width: 110px;">الهدف السنوي</th>
+           <th style="min-width: 110px;">الفعلي السنوي</th>
+           <th style="min-width: 100px;">نسبة الإنجاز</th>
+           <th style="min-width: 100px;">الإجراءات</th>
+          </tr>
+         </thead>
+         <tbody id="indicators-tbody">
+          <tr>
+           <td colspan="14" class="text-center py-5"><i class="bi bi-inbox" style="font-size: 48px; color: #adb5bd;"></i> <p class="mt-3 text-muted fw-semibold mb-1">لا توجد مؤشرات حالياً</p><p class="text-muted small">اضغط على زر "🤖 ذكاء اصطناعي" لملء الجدول تلقائياً!</p></td>
+          </tr>
+         </tbody>
+        </table>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </section><!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+        const defaultConfig = {
+            background_color: '#f0f4f8',
+            surface_color: '#ffffff',
+            text_color: '#212529',
+            primary_action_color: '#0d6efd',
+            secondary_action_color: '#198754',
+            platform_title: 'منصة المؤشرات الصحية الذكية',
+            dashboard_title: 'لوحة تحكم المؤشرات',
+            welcome_message: 'مرحباً بك في منصة إدارة المؤشرات الصحية المتقدمة'
+        };
+
+        const USERS = [
+            { email: 'admin1@health.sa', password: 'Admin@2025', role: 'admin', name: 'المدير الأول' },
+            { email: 'admin2@health.sa', password: 'Admin@2025', role: 'admin', name: 'المدير الثاني' },
+            { email: 'admin3@health.sa', password: 'Admin@2025', role: 'admin', name: 'المدير الثالث' },
+            { email: 'viewer@health.sa', password: 'Viewer@2025', role: 'viewer', name: 'مستخدم العرض' }
+        ];
+
+        // AI Knowledge Base - قاعدة بيانات المؤشرات الصحية
+        const AI_HEALTH_INDICATORS = {
+            'جودة الرعاية': [
+                { name: 'معدل رضا المرضى', daily: 150, weekly: 1050, monthly: 4500, yearly: 54000 },
+                { name: 'معدل الشفاء', daily: 85, weekly: 595, monthly: 2550, yearly: 30600 },
+                { name: 'معدل الوفيات', daily: 2, weekly: 14, monthly: 60, yearly: 720 },
+                { name: 'معدل إعادة الدخول', daily: 5, weekly: 35, monthly: 150, yearly: 1800 }
+            ],
+            'السلامة': [
+                { name: 'معدل العدوى المكتسبة', daily: 1, weekly: 7, monthly: 30, yearly: 360 },
+                { name: 'معدل الأخطاء الدوائية', daily: 0, weekly: 2, monthly: 8, yearly: 96 },
+                { name: 'معدل السقوط', daily: 1, weekly: 7, monthly: 30, yearly: 360 },
+                { name: 'معدل التقرحات', daily: 2, weekly: 14, monthly: 60, yearly: 720 }
+            ],
+            'الكفاءة التشغيلية': [
+                { name: 'معدل إشغال الأسرة', daily: 180, weekly: 1260, monthly: 5400, yearly: 64800 },
+                { name: 'متوسط مدة الإقامة (أيام)', daily: 4, weekly: 28, monthly: 120, yearly: 1440 },
+                { name: 'وقت الانتظار (دقيقة)', daily: 30, weekly: 210, monthly: 900, yearly: 10800 },
+                { name: 'معدل الحضور للمواعيد', daily: 95, weekly: 665, monthly: 2850, yearly: 34200 }
+            ],
+            'الموارد البشرية': [
+                { name: 'نسبة الممرضات للمرضى', daily: 1, weekly: 7, monthly: 30, yearly: 360 },
+                { name: 'معدل الغياب', daily: 3, weekly: 21, monthly: 90, yearly: 1080 },
+                { name: 'معدل دوران الموظفين', daily: 1, weekly: 7, monthly: 30, yearly: 360 },
+                { name: 'ساعات التدريب', daily: 2, weekly: 14, monthly: 60, yearly: 720 }
+            ],
+            'المالية': [
+                { name: 'متوسط تكلفة الزيارة (ريال)', daily: 500, weekly: 3500, monthly: 15000, yearly: 180000 },
+                { name: 'معدل التحصيل المالي', daily: 85, weekly: 595, monthly: 2550, yearly: 30600 },
+                { name: 'معدل الإيرادات', daily: 100000, weekly: 700000, monthly: 3000000, yearly: 36000000 },
+                { name: 'نسبة المصروفات', daily: 75, weekly: 525, monthly: 2250, yearly: 27000 }
+            ],
+            'الطوارئ': [
+                { name: 'وقت الاستجابة (دقيقة)', daily: 8, weekly: 56, monthly: 240, yearly: 2880 },
+                { name: 'عدد حالات الطوارئ', daily: 120, weekly: 840, monthly: 3600, yearly: 43200 },
+                { name: 'معدل التحويل للعناية المركزة', daily: 10, weekly: 70, monthly: 300, yearly: 3600 },
+                { name: 'معدل مغادرة المرضى قبل العلاج', daily: 2, weekly: 14, monthly: 60, yearly: 720 }
+            ]
+        };
+
+        const HOSPITALS = [
+            'مستشفى الملك فيصل التخصصي',
+            'مستشفى الملك فهد',
+            'مستشفى الملك خالد الجامعي',
+            'مستشفى الملك عبدالعزيز',
+            'مستشفى الملك سلمان',
+            'مستشفى الأمير سلطان',
+            'مستشفى الحرس الوطني',
+            'مستشفى القوات المسلحة'
+        ];
+
+        let currentUser = null;
+        let allIndicators = [];
+        let categoryChart = null;
+        let achievementChart = null;
+        let currentPeriod = 'daily';
+
+        async function onConfigChange(config) {
+            document.body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+            document.getElementById('platform-title').textContent = config.platform_title || defaultConfig.platform_title;
+            document.getElementById('dashboard-title').textContent = config.dashboard_title || defaultConfig.dashboard_title;
+            document.getElementById('welcome-message').textContent = config.welcome_message || defaultConfig.welcome_message;
+            document.title = config.platform_title || defaultConfig.platform_title;
+        }
+
+        const dataHandler = {
+            onDataChanged(data) {
+                allIndicators = data;
+                updateDashboard();
+                updateCharts();
+                renderIndicatorsTable();
+            }
+        };
+
+        async function init() {
+            const initResult = await window.dataSdk.init(dataHandler);
+            if (!initResult.isOk) {
+                console.error('Failed to initialize SDK');
+            }
+        }
+
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig,
+                onConfigChange,
+                mapToCapabilities: (config) => ({
+                    recolorables: [
+                        {
+                            get: () => config.background_color || defaultConfig.background_color,
+                            set: (value) => {
+                                config.background_color = value;
+                                window.elementSdk.setConfig({ background_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.surface_color || defaultConfig.surface_color,
+                            set: (value) => {
+                                config.surface_color = value;
+                                window.elementSdk.setConfig({ surface_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.text_color || defaultConfig.text_color,
+                            set: (value) => {
+                                config.text_color = value;
+                                window.elementSdk.setConfig({ text_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.primary_action_color || defaultConfig.primary_action_color,
+                            set: (value) => {
+                                config.primary_action_color = value;
+                                window.elementSdk.setConfig({ primary_action_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+                            set: (value) => {
+                                config.secondary_action_color = value;
+                                window.elementSdk.setConfig({ secondary_action_color: value });
+                            }
+                        }
+                    ],
+                    borderables: [],
+                    fontEditable: undefined,
+                    fontSizeable: undefined
+                }),
+                mapToEditPanelValues: (config) => new Map([
+                    ['platform_title', config.platform_title || defaultConfig.platform_title],
+                    ['dashboard_title', config.dashboard_title || defaultConfig.dashboard_title],
+                    ['welcome_message', config.welcome_message || defaultConfig.welcome_message]
+                ])
+            });
+        }
+
+        init();
+
+        // AI Functions - AUTO MODE
+        async function openAIModal() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('غير مسموح - صلاحيات المدير فقط', 'danger');
+                return;
+            }
+            
+            if (allIndicators.length >= 999) {
+                showToast('تم الوصول للحد الأقصى (999 مؤشر)', 'danger');
+                return;
+            }
+            
+            const modal = document.getElementById('ai-modal');
+            modal.classList.add('active');
+            
+            // Show processing with auto-add message
+            document.getElementById('ai-content').innerHTML = `
+                <div class="ai-header">
+                    <div class="ai-icon">🤖</div>
+                    <div>
+                        <h3 class="fw-bold mb-1">الذكاء الاصطناعي المتقدم</h3>
+                        <p class="text-muted mb-0">إضافة تلقائية للمؤشرات</p>
+                    </div>
+                </div>
+                <div class="ai-processing">
+                    <div class="ai-spinner"></div>
+                    <h5 class="fw-bold mb-2">🚀 جاري العمل التلقائي...</h5>
+                    <p class="text-muted mb-3">الذكاء الاصطناعي يقوم بتحليل البيانات وإضافة المؤشرات مباشرة إلى الجدول</p>
+                    <div class="alert alert-success">
+                        <i class="bi bi-magic me-2"></i>
+                        <strong>لا تحتاج لأي إجراء!</strong> ستتم الإضافة بشكل كامل وتلقائي
+                    </div>
+                    <div class="progress mt-3" style="height: 12px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             id="ai-progress"
+                             style="width: 0%; background: linear-gradient(90deg, #6f42c1 0%, #59339d 100%);"></div>
+                    </div>
+                    <p class="text-muted small mt-2 mb-0" id="ai-status">جاري التحضير...</p>
+                </div>
+            `;
+            
+            // Start auto-adding after 1.5 seconds
+            setTimeout(async () => {
+                await autoAddIndicators();
+            }, 1500);
+        }
+
+        async function autoAddIndicators() {
+            const remainingSpace = 999 - allIndicators.length;
+            const maxToAdd = Math.min(15, remainingSpace); // Add up to 15 indicators
+            
+            const usedIndicators = new Set(allIndicators.map(ind => ind.indicator_name));
+            const toAdd = [];
+            
+            // Generate indicators to add
+            for (let category of Object.keys(AI_HEALTH_INDICATORS)) {
+                if (toAdd.length >= maxToAdd) break;
+                
+                const indicators = AI_HEALTH_INDICATORS[category];
+                for (let indicator of indicators) {
+                    if (toAdd.length >= maxToAdd) break;
+                    
+                    if (!usedIndicators.has(indicator.name)) {
+                        const hospital = HOSPITALS[Math.floor(Math.random() * HOSPITALS.length)];
+                        const variance = 0.8 + Math.random() * 0.4; // 80% to 120%
+                        
+                        toAdd.push({
+                            indicator_name: indicator.name,
+                            hospital_name: hospital,
+                            category: category,
+                            daily_target: Math.round(indicator.daily * variance),
+                            daily_actual: Math.round(indicator.daily * variance * (0.7 + Math.random() * 0.3)),
+                            weekly_target: Math.round(indicator.weekly * variance),
+                            weekly_actual: Math.round(indicator.weekly * variance * (0.7 + Math.random() * 0.3)),
+                            monthly_target: Math.round(indicator.monthly * variance),
+                            monthly_actual: Math.round(indicator.monthly * variance * (0.7 + Math.random() * 0.3)),
+                            yearly_target: Math.round(indicator.yearly * variance),
+                            yearly_actual: Math.round(indicator.yearly * variance * (0.7 + Math.random() * 0.3))
+                        });
+                    }
+                }
+            }
+            
+            if (toAdd.length === 0) {
+                document.getElementById('ai-content').innerHTML = `
+                    <div class="ai-success">
+                        <div class="ai-success-icon">
+                            <i class="bi bi-check-lg text-white"></i>
+                        </div>
+                        <h5 class="fw-bold mb-2">✅ التحليل مكتمل</h5>
+                        <p class="text-muted mb-4">لديك جميع المؤشرات الأساسية! لا توجد توصيات إضافية.</p>
+                        <button class="btn btn-primary" onclick="closeAIModal()">
+                            <i class="bi bi-x-circle me-2"></i>
+                            إغلاق
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Add indicators one by one with progress
+            const progressBar = document.getElementById('ai-progress');
+            const statusText = document.getElementById('ai-status');
+            let added = 0;
+            
+            for (let i = 0; i < toAdd.length; i++) {
+                const item = toAdd[i];
+                
+                const newIndicator = {
+                    id: 'IND-AI-' + Date.now() + '-' + i,
+                    indicator_name: item.indicator_name,
+                    hospital_name: item.hospital_name,
+                    category: item.category,
+                    daily_target: item.daily_target,
+                    daily_actual: item.daily_actual,
+                    weekly_target: item.weekly_target,
+                    weekly_actual: item.weekly_actual,
+                    monthly_target: item.monthly_target,
+                    monthly_actual: item.monthly_actual,
+                    yearly_target: item.yearly_target,
+                    yearly_actual: item.yearly_actual,
+                    report_type: 'شهري',
+                    week_start_date: '',
+                    week_end_date: '',
+                    week_year: '',
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                };
+                
+                const result = await window.dataSdk.create(newIndicator);
+                
+                if (result.isOk) {
+                    added++;
+                    const progress = ((added / toAdd.length) * 100).toFixed(0);
+                    if (progressBar) {
+                        progressBar.style.width = progress + '%';
+                    }
+                    if (statusText) {
+                        statusText.textContent = `تمت إضافة ${added} من ${toAdd.length} مؤشر...`;
+                    }
+                }
+                
+                // Small delay for better UX
+                await new Promise(resolve => setTimeout(resolve, 250));
+            }
+            
+            // Show success message
+            document.getElementById('ai-content').innerHTML = `
+                <div class="ai-success">
+                    <div class="ai-success-icon">
+                        <i class="bi bi-check-lg text-white"></i>
+                    </div>
+                    <h4 class="fw-bold mb-3">🎉 تم بنجاح!</h4>
+                    <div class="alert alert-success mb-4">
+                        <h5 class="fw-bold mb-2">
+                            <i class="bi bi-magic me-2"></i>
+                            تمت إضافة ${added} مؤشر تلقائياً
+                        </h5>
+                        <p class="mb-0">جميع المؤشرات الآن في الجدول مع جميع المستهدفات والقيم الفعلية</p>
+                    </div>
+                    <div class="row g-3 text-start mb-4">
+                        <div class="col-6">
+                            <div class="p-3 bg-light rounded">
+                                <i class="bi bi-clipboard-data text-primary" style="font-size: 24px;"></i>
+                                <h6 class="fw-bold mt-2 mb-1">${added} مؤشر جديد</h6>
+                                <small class="text-muted">تم إضافتها للجدول</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 bg-light rounded">
+                                <i class="bi bi-hospital text-success" style="font-size: 24px;"></i>
+                                <h6 class="fw-bold mt-2 mb-1">${new Set(toAdd.map(x => x.hospital_name)).size} مستشفى</h6>
+                                <small class="text-muted">تم تغطيتها</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 bg-light rounded">
+                                <i class="bi bi-tag text-warning" style="font-size: 24px;"></i>
+                                <h6 class="fw-bold mt-2 mb-1">${new Set(toAdd.map(x => x.category)).size} فئة</h6>
+                                <small class="text-muted">من المؤشرات</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 bg-light rounded">
+                                <i class="bi bi-check-circle text-info" style="font-size: 24px;"></i>
+                                <h6 class="fw-bold mt-2 mb-1">جاهز للعمل</h6>
+                                <small class="text-muted">يمكنك التعديل الآن</small>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-lg" onclick="closeAIModal()">
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        رائع! أغلق النافذة
+                    </button>
+                </div>
+            `;
+            
+            showToast(`✨ تم إضافة ${added} مؤشر بواسطة الذكاء الاصطناعي!`, 'success');
+        }
+
+        function closeAIModal() {
+            const modal = document.getElementById('ai-modal');
+            modal.classList.remove('active');
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('ai-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeAIModal();
+            }
+        });
+
+        function showLogin() {
+            document.getElementById('login-section').classList.remove('d-none');
+            document.getElementById('dashboard-section').classList.add('d-none');
+        }
+
+        function showDashboard() {
+            if (!currentUser) {
+                showToast('يرجى تسجيل الدخول أولاً', 'warning');
+                showLogin();
+                return;
+            }
+            document.getElementById('login-section').classList.add('d-none');
+            document.getElementById('dashboard-section').classList.remove('d-none');
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const submitBtn = document.getElementById('login-submit-btn');
+            const btnText = document.getElementById('login-text');
+            const spinner = document.getElementById('login-spinner');
+            const errorDiv = document.getElementById('login-error');
+            
+            errorDiv.classList.add('d-none');
+            submitBtn.disabled = true;
+            btnText.classList.add('d-none');
+            spinner.classList.remove('d-none');
+            
+            setTimeout(() => {
+                const user = USERS.find(u => u.email === email && u.password === password);
+                
+                if (user) {
+                    currentUser = user;
+                    document.getElementById('login-form').reset();
+                    updateUIForUser();
+                    showDashboard();
+                    showToast(`مرحباً ${user.name}! تم تسجيل الدخول بنجاح`, 'success');
+                } else {
+                    errorDiv.textContent = '⚠️ البريد الإلكتروني أو كلمة المرور غير صحيحة';
+                    errorDiv.classList.remove('d-none');
+                }
+                
+                submitBtn.disabled = false;
+                btnText.classList.remove('d-none');
+                spinner.classList.add('d-none');
+            }, 800);
+        }
+
+        function updateUIForUser() {
+            if (!currentUser) return;
+            
+            const isAdmin = currentUser.role === 'admin';
+            const badge = document.getElementById('user-badge');
+            const userInfo = document.getElementById('user-info');
+            
+            userInfo.style.display = 'block';
+            
+            if (isAdmin) {
+                badge.textContent = `${currentUser.name} - مدير`;
+                badge.className = 'badge bg-success fs-6 px-3 py-2';
+                document.getElementById('add-row-btn').style.display = 'inline-flex';
+                document.getElementById('ai-btn').style.display = 'inline-flex';
+            } else {
+                badge.textContent = `${currentUser.name} - عرض فقط`;
+                badge.className = 'badge bg-info fs-6 px-3 py-2';
+                document.getElementById('add-row-btn').style.display = 'none';
+                document.getElementById('ai-btn').style.display = 'none';
+            }
+            
+            document.getElementById('login-nav-btn').style.display = 'none';
+            document.getElementById('logout-nav-btn').style.display = 'block';
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('user-info').style.display = 'none';
+            document.getElementById('login-nav-btn').style.display = 'block';
+            document.getElementById('logout-nav-btn').style.display = 'none';
+            showLogin();
+            showToast('تم تسجيل الخروج بنجاح', 'success');
+        }
+
+        function updateDashboard() {
+            const total = allIndicators.length;
+            document.getElementById('total-indicators').textContent = total;
+            
+            const hospitals = new Set(allIndicators.map(ind => ind.hospital_name || 'غير محدد'));
+            document.getElementById('total-hospitals').textContent = hospitals.size;
+            
+            if (total > 0) {
+                const avgAchievement = allIndicators.reduce((sum, ind) => {
+                    const achievement = calculateAchievement(ind, currentPeriod);
+                    return sum + achievement;
+                }, 0) / total;
+                
+                document.getElementById('avg-achievement').textContent = Math.round(avgAchievement) + '%';
+                
+                const lastIndicator = allIndicators[allIndicators.length - 1];
+                if (lastIndicator.updated_at) {
+                    const date = new Date(lastIndicator.updated_at);
+                    document.getElementById('last-update').textContent = date.toLocaleDateString('ar-SA');
+                }
+                
+                updateTopHospitals();
+            } else {
+                document.getElementById('avg-achievement').textContent = '0%';
+                document.getElementById('last-update').textContent = '--';
+                document.getElementById('top-hospitals').innerHTML = '<p class="mb-0 text-center opacity-75">لا توجد بيانات</p>';
+            }
+        }
+        
+        function calculateAchievement(indicator, period) {
+            let actual = 0, target = 1;
+            
+            switch(period) {
+                case 'daily':
+                    actual = indicator.daily_actual || 0;
+                    target = indicator.daily_target || 1;
+                    break;
+                case 'weekly':
+                    actual = indicator.weekly_actual || 0;
+                    target = indicator.weekly_target || 1;
+                    break;
+                case 'monthly':
+                    actual = indicator.monthly_actual || 0;
+                    target = indicator.monthly_target || 1;
+                    break;
+                case 'yearly':
+                    actual = indicator.yearly_actual || 0;
+                    target = indicator.yearly_target || 1;
+                    break;
+            }
+            
+            return (actual / target) * 100;
+        }
+        
+        function updateTopHospitals() {
+            const hospitalStats = {};
+            
+            allIndicators.forEach(ind => {
+                const hospital = ind.hospital_name || 'غير محدد';
+                const achievement = calculateAchievement(ind, currentPeriod);
+                
+                if (!hospitalStats[hospital]) {
+                    hospitalStats[hospital] = { total: 0, count: 0 };
+                }
+                hospitalStats[hospital].total += achievement;
+                hospitalStats[hospital].count += 1;
+            });
+            
+            const hospitalRankings = Object.entries(hospitalStats)
+                .map(([name, stats]) => ({
+                    name,
+                    avgAchievement: stats.total / stats.count
+                }))
+                .sort((a, b) => b.avgAchievement - a.avgAchievement)
+                .slice(0, 5);
+            
+            const container = document.getElementById('top-hospitals');
+            if (hospitalRankings.length === 0) {
+                container.innerHTML = '<p class="mb-0 text-center opacity-75">لا توجد بيانات</p>';
+                return;
+            }
+            
+            container.innerHTML = hospitalRankings.map((hospital, index) => {
+                const medals = ['🥇', '🥈', '🥉', '🏅', '🏅'];
+                return `
+                    <div class="text-center px-3 py-2 rounded" style="background: rgba(255,255,255,0.2); min-width: 150px;">
+                        <div style="font-size: 32px;">${medals[index]}</div>
+                        <div class="fw-bold mt-1" style="font-size: 14px;">${hospital.name}</div>
+                        <div class="fw-bold mt-1" style="font-size: 20px;">${Math.round(hospital.avgAchievement)}%</div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function filterByPeriod(period) {
+            currentPeriod = period;
+            updateDashboard();
+            updateCharts();
+            renderIndicatorsTable();
+        }
+
+        function updateCharts() {
+            updateCategoryChart();
+            updateAchievementChart();
+        }
+
+        function updateCategoryChart() {
+            const ctx = document.getElementById('categoryChart');
+            if (!ctx) return;
+            
+            const categories = {};
+            allIndicators.forEach(ind => {
+                const cat = ind.category || 'غير محدد';
+                categories[cat] = (categories[cat] || 0) + 1;
+            });
+            
+            if (categoryChart) categoryChart.destroy();
+            
+            categoryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(categories).length > 0 ? Object.keys(categories) : ['لا توجد بيانات'],
+                    datasets: [{
+                        data: Object.values(categories).length > 0 ? Object.values(categories) : [1],
+                        backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6f42c1', '#0dcaf0'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { 
+                                font: { family: 'Cairo', size: 12 },
+                                padding: 15
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateAchievementChart() {
+            const ctx = document.getElementById('achievementChart');
+            if (!ctx) return;
+            
+            const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو'];
+            const data = allIndicators.length > 0 
+                ? months.map(() => Math.floor(Math.random() * 30) + 70)
+                : [0, 0, 0, 0, 0, 0];
+            
+            if (achievementChart) achievementChart.destroy();
+            
+            achievementChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'نسبة الإنجاز %',
+                        data: data,
+                        borderColor: '#198754',
+                        backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { 
+                                font: { family: 'Cairo', size: 13 },
+                                padding: 15
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { font: { family: 'Cairo' } }
+                        },
+                        x: {
+                            ticks: { font: { family: 'Cairo' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderIndicatorsTable() {
+            const tbody = document.getElementById('indicators-tbody');
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            
+            if (allIndicators.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="14" class="text-center py-5">
+                            <i class="bi bi-inbox" style="font-size: 48px; color: #adb5bd;"></i>
+                            <p class="mt-3 text-muted fw-semibold mb-1">لا توجد مؤشرات حالياً</p>
+                            <p class="text-muted small">اضغط على زر "🤖 ذكاء اصطناعي" لملء الجدول تلقائياً!</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = allIndicators.map((indicator, index) => {
+                const achievement = calculateAchievement(indicator, currentPeriod);
+                let badgeClass = 'badge-low';
+                if (achievement >= 80) badgeClass = 'badge-high';
+                else if (achievement >= 50) badgeClass = 'badge-medium';
+                
+                return `
+                    <tr>
+                        <td class="row-number">${index + 1}</td>
+                        <td>
+                            <input type="text" class="excel-input" value="${indicator.indicator_name || ''}" 
+                                onchange="updateIndicatorField('${indicator.__backendId}', 'indicator_name', this.value)"
+                                ${!isAdmin ? 'disabled' : ''}>
+                        </td>
+                        <td>
+                            <input type="text" class="excel-input" value="${indicator.hospital_name || ''}" 
+                                onchange="updateIndicatorField('${indicator.__backendId}', 'hospital_name', this.value)"
+                                ${!isAdmin ? 'disabled' : ''}>
+                        </td>
+                        <td>
+                            <input type="text" class="excel-input" value="${indicator.category || ''}" 
+                                onchange="updateIndicatorField('${indicator.__backendId}', 'category', this.value)"
+                                ${!isAdmin ? 'disabled' : ''}>
+                        </td>
+                        <td>
+                            <input type="number" class="excel-input" value="${indicator.daily_target || 0}" 
+                                onchange="updateIndicatorField('${indicator.__backendId}', 'daily_target', parseFloat(this.value))"
+                                ${!isAdmin ? 'disabled' : ''}>
+                        </td>
+                        <td>
+                            <input type="number" class="excel-input" value="${indicator.daily_actual || 0}" 
+                                onchange="updateIndicatorField('${indicator.__backendId}', 'daily_actual', parseFloat(this.value))"
+                                ${!isAdmin ? 'disabled' : ''}>
+                        </td>
+                        <td>
+                            <input type="number" class="excel-input" value="${indicator.weekly_target || 0}" 
+                                onchange="updateIndicatorField('${indicator.__backendId}', 'weekly_target', parseFloat(this.value))"
+                                ${!isAdmin ? 'disabled' : ''}>
+                        </td>
+                        <td>
+                            <input type="number" class="excel-input" value="${indicator.weekly_actual || 0}" 
+                                onchange="updateIndicatorField('${indicator.__backendId}', 'weekly_actual', parseFloat(this.value))"
+                                ${!isAdmin ? 'disabled' : ''}>
+                        </td>
+                        <td>
+                            <input type="number" class="excel-input" value="${indicator.monthly_target || 0}" 
+                                onchange="updateIndicatorField('${indicator.__backendId}', 'monthly_target', parseFloat(this.value))"
+                                ${!isAdmin ? 'disabled' : ''}>
+                        </td>
+                        <td>
+                            <input type="number" class="excel-input" value="${indicator.monthly_actual || 0}" 
+                                onchange="updateIndicatorField('${indicator.__backendId}', 'monthly_actual', parseFloat(this.value))"
+                                ${!isAdmin ? 'disabled' : ''}>
+                        </td>
+                        <td>
+                            <input type="number" class="excel-input" value="${indicator.yearly_target || 0}" 
+                                onchange="updateIndicatorField('${indicator.__backendId}', 'yearly_target', parseFloat(this.value))"
+                                ${!isAdmin ? 'disabled' : ''}>
+                        </td>
+                        <td>
+                            <input type="number" class="excel-input" value="${indicator.yearly_actual || 0}" 
+                                onchange="updateIndicatorField('${indicator.__backendId}', 'yearly_actual', parseFloat(this.value))"
+                                ${!isAdmin ? 'disabled' : ''}>
+                        </td>
+                        <td style="text-align: center; padding: 10px;">
+                            <span class="achievement-badge ${badgeClass}">
+                                ${Math.round(achievement)}%
+                            </span>
+                        </td>
+                        <td style="text-align: center; padding: 10px;">
+                            ${isAdmin ? `
+                                <button class="action-btn btn-delete" onclick="deleteIndicator('${indicator.__backendId}')">
+                                    <i class="bi bi-trash-fill"></i>
+                                    حذف
+                                </button>
+                            ` : '<span class="text-muted small">-</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function updateIndicatorField(backendId, field, value) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('غير مسموح - صلاحيات المدير فقط', 'danger');
+                return;
+            }
+            
+            const indicator = allIndicators.find(ind => ind.__backendId === backendId);
+            if (!indicator) return;
+            
+            indicator[field] = value;
+            indicator.updated_at = new Date().toISOString();
+            
+            const result = await window.dataSdk.update(indicator);
+            
+            if (!result.isOk) {
+                showToast('فشل في تحديث البيانات', 'danger');
+            }
+        }
+
+        async function addNewIndicator() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('غير مسموح - صلاحيات المدير فقط', 'danger');
+                return;
+            }
+            
+            if (allIndicators.length >= 999) {
+                showToast('تم الوصول للحد الأقصى (999 مؤشر)', 'danger');
+                return;
+            }
+            
+            const newIndicator = {
+                id: 'IND-' + Date.now(),
+                indicator_name: 'مؤشر جديد ' + (allIndicators.length + 1),
+                hospital_name: 'مستشفى جديد',
+                category: 'عام',
+                daily_target: 100,
+                daily_actual: 0,
+                weekly_target: 700,
+                weekly_actual: 0,
+                monthly_target: 3000,
+                monthly_actual: 0,
+                yearly_target: 36000,
+                yearly_actual: 0,
+                report_type: 'شهري',
+                week_start_date: '',
+                week_end_date: '',
+                week_year: '',
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+            };
+            
+            const result = await window.dataSdk.create(newIndicator);
+            
+            if (result.isOk) {
+                showToast('تم إضافة المؤشر بنجاح', 'success');
+            } else {
+                showToast('فشل في إضافة المؤشر', 'danger');
+            }
+        }
+
+        async function deleteIndicator(backendId) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('غير مسموح - صلاحيات المدير فقط', 'danger');
+                return;
+            }
+            
+            const indicator = allIndicators.find(ind => ind.__backendId === backendId);
+            if (!indicator) return;
+            
+            const result = await window.dataSdk.delete(indicator);
+            
+            if (result.isOk) {
+                showToast('تم حذف المؤشر بنجاح', 'success');
+            } else {
+                showToast('فشل في حذف المؤشر', 'danger');
+            }
+        }
+
+        function exportToExcel() {
+            if (allIndicators.length === 0) {
+                showToast('لا توجد بيانات للتصدير', 'warning');
+                return;
+            }
+            
+            const ws_data = [
+                ['#', 'اسم المؤشر', 'المستشفى', 'الفئة', 'الهدف اليومي', 'الفعلي اليومي', 'الهدف الأسبوعي', 'الفعلي الأسبوعي', 
+                 'الهدف الشهري', 'الفعلي الشهري', 'الهدف السنوي', 'الفعلي السنوي', 'نسبة الإنجاز %']
+            ];
+            
+            allIndicators.forEach((ind, index) => {
+                const achievement = Math.round(calculateAchievement(ind, currentPeriod));
+                ws_data.push([
+                    index + 1,
+                    ind.indicator_name || '',
+                    ind.hospital_name || '',
+                    ind.category || '',
+                    ind.daily_target || 0,
+                    ind.daily_actual || 0,
+                    ind.weekly_target || 0,
+                    ind.weekly_actual || 0,
+                    ind.monthly_target || 0,
+                    ind.monthly_actual || 0,
+                    ind.yearly_target || 0,
+                    ind.yearly_actual || 0,
+                    achievement + '%'
+                ]);
+            });
+            
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(ws_data);
+            
+            ws['!cols'] = [
+                { wch: 5 }, { wch: 25 }, { wch: 20 }, { wch: 15 }, { wch: 12 }, { wch: 12 },
+                { wch: 15 }, { wch: 15 }, { wch: 12 }, { wch: 12 },
+                { wch: 12 }, { wch: 12 }, { wch: 12 }
+            ];
+            
+            XLSX.utils.book_append_sheet(wb, ws, 'المؤشرات');
+            XLSX.writeFile(wb, `المؤشرات_الصحية_${new Date().toLocaleDateString('ar-SA')}.xlsx`);
+            
+            showToast('تم تصدير ملف Excel بنجاح', 'success');
+        }
+
+        function exportToPDF() {
+            if (allIndicators.length === 0) {
+                showToast('لا توجد بيانات للتصدير', 'warning');
+                return;
+            }
+            
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4');
+            
+            doc.text('Health Indicators Report', 148, 15, { align: 'center' });
+            doc.setFontSize(10);
+            doc.text(`Generated: ${new Date().toLocaleDateString('en-US')}`, 148, 22, { align: 'center' });
+            
+            const tableData = allIndicators.map((ind, index) => {
+                const achievement = Math.round(calculateAchievement(ind, currentPeriod));
+                return [
+                    index + 1,
+                    ind.indicator_name || '',
+                    ind.hospital_name || '',
+                    ind.category || '',
+                    ind.daily_target || 0,
+                    ind.daily_actual || 0,
+                    ind.monthly_target || 0,
+                    ind.monthly_actual || 0,
+                    achievement + '%'
+                ];
+            });
+            
+            doc.autoTable({
+                head: [['#', 'Indicator', 'Hospital', 'Category', 'Daily Target', 'Daily Actual', 'Monthly Target', 'Monthly Actual', 'Achievement']],
+                body: tableData,
+                startY: 28,
+                styles: { 
+                    font: 'helvetica', 
+                    fontSize: 8,
+                    cellPadding: 2
+                },
+                headStyles: {
+                    fillColor: [13, 110, 253],
+                    textColor: 255,
+                    fontStyle: 'bold'
+                },
+                columnStyles: {
+                    0: { cellWidth: 10 },
+                    1: { cellWidth: 40 },
+                    2: { cellWidth: 35 },
+                    8: { cellWidth: 20 }
+                }
+            });
+            
+            doc.save(`Health_Indicators_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+            showToast('تم تصدير ملف PDF بنجاح', 'success');
+        }
+
+        function showToast(message, type) {
+            const container = document.getElementById('toast-container');
+            
+            const toastEl = document.createElement('div');
+            toastEl.className = `toast align-items-center text-white bg-${type} border-0`;
+            toastEl.setAttribute('role', 'alert');
+            toastEl.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body fw-semibold">
+                        ${message}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+            
+            container.appendChild(toastEl);
+            const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+            toast.show();
+            
+            toastEl.addEventListener('hidden.bs.toast', () => {
+                toastEl.remove();
+            });
+        }
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b5b309141878560',t:'MTc2NzAzMTE1MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
